@@ -15,9 +15,10 @@ KIND="${1:-finished}"
 # PLATFORM: which OS we're on, derived from `uname -s`. Only macOS (Darwin) and Linux are handled;
 # anything else - notably MINGW/MSYS/CYGWIN on Windows - exits immediately (notify.ps1 covers it).
 case "$(uname -s 2>/dev/null || echo unknown)" in
-  Darwin) PLATFORM=mac ;;
-  Linux)  PLATFORM=linux ;;
-  *)      exit 0 ;;   # MINGW/MSYS/CYGWIN (Windows) -> notify.ps1 handles it
+  Darwin)               PLATFORM=mac ;;
+  Linux)                PLATFORM=linux ;;
+  MINGW*|MSYS*|CYGWIN*) PLATFORM=windows ;;
+  *)                    exit 0 ;;
 esac
 
 # --- plugin root / icons ---
@@ -34,6 +35,16 @@ fi
 SCRIPTS_DIR="$ROOT/scripts"
 ICONS="$ROOT/icons"
 MSG_FILE="$SCRIPTS_DIR/messages.json"
+
+# On Windows (Git Bash) the native macOS/Linux notifiers do not exist; hand off to notify.ps1,
+# which builds the WinRT toast. cygpath -w gives PowerShell a real Windows path. The hook JSON on
+# stdin is inherited by the child. exec replaces this process so nothing below runs on Windows.
+if [ "$PLATFORM" = windows ]; then
+  PS="$(command -v powershell.exe 2>/dev/null || command -v powershell 2>/dev/null || command -v pwsh 2>/dev/null)" || exit 0
+  PS1="$SCRIPTS_DIR/notify.ps1"
+  command -v cygpath >/dev/null 2>&1 && PS1="$(cygpath -w "$PS1")"
+  exec "$PS" -NoProfile -ExecutionPolicy Bypass -File "$PS1" -Kind "$KIND"
+fi
 
 # ICON: the status image for this notification, chosen by KIND (error / question / success default).
 case "$KIND" in
