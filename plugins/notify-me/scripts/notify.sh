@@ -2,8 +2,7 @@
 # notify.sh - fires a native notification on macOS and Linux for Claude Code.
 #   macOS: terminal-notifier (if installed, shows the logo) -> native osascript fallback.
 #   Linux: notify-send (libnotify).
-# Windows is handled by notify.ps1; this script does NOTHING under Git Bash/MSYS/Cygwin,
-# avoiding a duplicate notification when both hook entries fire.
+# On Windows (Git Bash) it hands off to notify.ps1 instead (see the PLATFORM=windows branch below).
 # The message is resolved by language: NOTIFY_ME_LANG -> system locale -> English,
 # using the plugin's own messages.json. Reads the hook JSON from stdin (cwd + session_id).
 set -u
@@ -12,8 +11,8 @@ set -u
 # defaults to "finished" when no argument is given.
 KIND="${1:-finished}"
 
-# PLATFORM: which OS we're on, derived from `uname -s`. Only macOS (Darwin) and Linux are handled;
-# anything else - notably MINGW/MSYS/CYGWIN on Windows - exits immediately (notify.ps1 covers it).
+# PLATFORM: which OS we're on, derived from `uname -s`. macOS and Linux notify natively here;
+# Windows (MINGW/MSYS/CYGWIN under Git Bash) hands off to notify.ps1 below; anything else exits.
 case "$(uname -s 2>/dev/null || echo unknown)" in
   Darwin)               PLATFORM=mac ;;
   Linux)                PLATFORM=linux ;;
@@ -36,14 +35,9 @@ SCRIPTS_DIR="$ROOT/scripts"
 ICONS="$ROOT/icons"
 MSG_FILE="$SCRIPTS_DIR/messages.json"
 
-# On Windows (Git Bash) the native macOS/Linux notifiers do not exist; hand off to notify.ps1,
-# which builds the WinRT toast. cygpath -w gives PowerShell a real Windows path. The hook JSON on
-# stdin is inherited by the child. exec replaces this process so nothing below runs on Windows.
 if [ "$PLATFORM" = windows ]; then
-  PS="$(command -v powershell.exe 2>/dev/null || command -v powershell 2>/dev/null || command -v pwsh 2>/dev/null)" || exit 0
-  PS1="$SCRIPTS_DIR/notify.ps1"
-  command -v cygpath >/dev/null 2>&1 && PS1="$(cygpath -w "$PS1")"
-  exec "$PS" -NoProfile -ExecutionPolicy Bypass -File "$PS1" -Kind "$KIND"
+  . "$SCRIPTS_DIR/_win-forward.sh"
+  win_forward notify.ps1 -Kind "$KIND"
 fi
 
 # ICON: the status image for this notification, chosen by KIND (error / question / success default).

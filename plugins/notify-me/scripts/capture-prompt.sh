@@ -5,17 +5,14 @@
 # Silent and fault-tolerant. On Windows (Git Bash/MSYS) it does nothing - capture-prompt.ps1 handles it.
 set -u
 
-# Only macOS and Linux are handled; anything else (e.g. Windows shells) exits immediately.
+# macOS/Linux run inline below; Windows (Git Bash) hands off to capture-prompt.ps1; anything else exits.
 case "$(uname -s 2>/dev/null || echo unknown)" in
   Darwin|Linux) ;;
   MINGW*|MSYS*|CYGWIN*)
-    # On Windows (Git Bash) hand off to capture-prompt.ps1. The hook JSON on stdin is inherited
-    # by the child (this script has not read stdin yet). exec replaces this process.
-    PS="$(command -v powershell.exe 2>/dev/null || command -v powershell 2>/dev/null || command -v pwsh 2>/dev/null)" || exit 0
+    # stdin (the hook JSON) is still unread here, so the child inherits it intact.
     ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-    PS1="$ROOT/scripts/capture-prompt.ps1"
-    command -v cygpath >/dev/null 2>&1 && PS1="$(cygpath -w "$PS1")"
-    exec "$PS" -NoProfile -ExecutionPolicy Bypass -File "$PS1"
+    . "$ROOT/scripts/_win-forward.sh"
+    win_forward capture-prompt.ps1
     ;;
   *) exit 0 ;;
 esac
