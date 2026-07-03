@@ -2,7 +2,7 @@
 # capture-prompt.sh - runs on UserPromptSubmit on macOS/Linux. Reads the hook JSON from stdin,
 # extracts prompt + session_id and writes a short line to
 # ${TMPDIR:-/tmp}/claude-toast-prompts/<session_id>.txt for notify.sh to build the summary.
-# Silent and fault-tolerant. On Windows (Git Bash/MSYS) it does nothing - capture-prompt.ps1 handles it.
+# Silent and fault-tolerant. On Windows (Git Bash) it hands off to capture-prompt.ps1 instead.
 set -u
 
 # macOS/Linux run inline below; Windows (Git Bash) hands off to capture-prompt.ps1; anything else exits.
