@@ -9,6 +9,5 @@ case "$(uname -s 2>/dev/null || echo unknown)" in
   *) exit 0 ;;
 esac
 
-ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-. "$ROOT/scripts/_win-forward.sh"
+. "$(dirname "$0")/_win-forward.sh"
 win_forward register-app.ps1

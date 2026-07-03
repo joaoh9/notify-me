@@ -38,6 +38,7 @@ MSG_FILE="$SCRIPTS_DIR/messages.json"
 if [ "$PLATFORM" = windows ]; then
   . "$SCRIPTS_DIR/_win-forward.sh"
   win_forward notify.ps1 -Kind "$KIND"
+  exit 0   # only reached if no PowerShell was found; do not fall through to the mac/linux path
 fi
 
 # ICON: the status image for this notification, chosen by KIND (error / question / success default).

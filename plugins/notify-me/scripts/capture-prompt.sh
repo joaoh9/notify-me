@@ -10,9 +10,9 @@ case "$(uname -s 2>/dev/null || echo unknown)" in
   Darwin|Linux) ;;
   MINGW*|MSYS*|CYGWIN*)
     # stdin (the hook JSON) is still unread here, so the child inherits it intact.
-    ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-    . "$ROOT/scripts/_win-forward.sh"
+    . "$(dirname "$0")/_win-forward.sh"
     win_forward capture-prompt.ps1
+    exit 0   # only reached if no PowerShell was found; do not fall through to the mac/linux capture
     ;;
   *) exit 0 ;;
 esac
