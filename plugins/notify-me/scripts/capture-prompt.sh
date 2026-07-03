@@ -8,6 +8,15 @@ set -u
 # Only macOS and Linux are handled; anything else (e.g. Windows shells) exits immediately.
 case "$(uname -s 2>/dev/null || echo unknown)" in
   Darwin|Linux) ;;
+  MINGW*|MSYS*|CYGWIN*)
+    # On Windows (Git Bash) hand off to capture-prompt.ps1. The hook JSON on stdin is inherited
+    # by the child (this script has not read stdin yet). exec replaces this process.
+    PS="$(command -v powershell.exe 2>/dev/null || command -v powershell 2>/dev/null || command -v pwsh 2>/dev/null)" || exit 0
+    ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+    PS1="$ROOT/scripts/capture-prompt.ps1"
+    command -v cygpath >/dev/null 2>&1 && PS1="$(cygpath -w "$PS1")"
+    exec "$PS" -NoProfile -ExecutionPolicy Bypass -File "$PS1"
+    ;;
   *) exit 0 ;;
 esac
 
