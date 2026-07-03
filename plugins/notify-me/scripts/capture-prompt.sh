@@ -2,12 +2,18 @@
 # capture-prompt.sh - runs on UserPromptSubmit on macOS/Linux. Reads the hook JSON from stdin,
 # extracts prompt + session_id and writes a short line to
 # ${TMPDIR:-/tmp}/claude-toast-prompts/<session_id>.txt for notify.sh to build the summary.
-# Silent and fault-tolerant. On Windows (Git Bash/MSYS) it does nothing - capture-prompt.ps1 handles it.
+# Silent and fault-tolerant. On Windows (Git Bash) it hands off to capture-prompt.ps1 instead.
 set -u
 
-# Only macOS and Linux are handled; anything else (e.g. Windows shells) exits immediately.
+# macOS/Linux run inline below; Windows (Git Bash) hands off to capture-prompt.ps1; anything else exits.
 case "$(uname -s 2>/dev/null || echo unknown)" in
   Darwin|Linux) ;;
+  MINGW*|MSYS*|CYGWIN*)
+    # stdin (the hook JSON) is still unread here, so the child inherits it intact.
+    . "$(dirname "$0")/_win-forward.sh"
+    win_forward capture-prompt.ps1
+    exit 0   # only reached if no PowerShell was found; do not fall through to the mac/linux capture
+    ;;
   *) exit 0 ;;
 esac
 

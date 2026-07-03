@@ -5,8 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "& \"$Env:CLAUDE_PLUGIN_ROOT\\scripts\\register-app.ps1\""
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/register-app.sh\""
           }
         ]
       }
@@ -16,12 +15,6 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "& \"$Env:CLAUDE_PLUGIN_ROOT\\scripts\\capture-prompt.ps1\""
-          },
-          {
-            "type": "command",
-            "shell": "bash",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/capture-prompt.sh\""
           }
         ]
@@ -32,12 +25,6 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "& \"$Env:CLAUDE_PLUGIN_ROOT\\scripts\\notify.ps1\" -Kind finished"
-          },
-          {
-            "type": "command",
-            "shell": "bash",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh\" finished"
           }
         ]
@@ -48,12 +35,6 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "& \"$Env:CLAUDE_PLUGIN_ROOT\\scripts\\notify.ps1\" -Kind error"
-          },
-          {
-            "type": "command",
-            "shell": "bash",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh\" error"
           }
         ]
@@ -64,12 +45,6 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "& \"$Env:CLAUDE_PLUGIN_ROOT\\scripts\\notify.ps1\" -Kind attention"
-          },
-          {
-            "type": "command",
-            "shell": "bash",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh\" attention"
           }
         ]
@@ -81,12 +56,6 @@
         "hooks": [
           {
             "type": "command",
-            "shell": "powershell",
-            "command": "& \"$Env:CLAUDE_PLUGIN_ROOT\\scripts\\notify.ps1\" -Kind question"
-          },
-          {
-            "type": "command",
-            "shell": "bash",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/notify.sh\" question"
           }
         ]
