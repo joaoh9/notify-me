@@ -40,7 +40,9 @@ the folder and a short prompt summary:
 
 - **Claude Code**
 - One of:
-  - **Windows 10 or 11** — notifications enabled (*Settings → System → Notifications*).
+  - **Windows 10 or 11** — notifications enabled (*Settings → System → Notifications*), plus
+    **Git Bash** (from [Git for Windows](https://gitforwindows.org/)) installed and on `PATH`,
+    since the hooks run through `bash` and hand off to PowerShell for the toast.
   - **macOS** — works out of the box via `osascript`. For the Claude logo on the notification,
     install [`terminal-notifier`](https://github.com/julienXX/terminal-notifier) (`brew install terminal-notifier`);
     it's optional and detected automatically.
@@ -75,14 +77,18 @@ It's a **pure plugin** — it does **not** touch your `settings.json`. Everythin
 
 - **Hooks** (`hooks/hooks.json`) fire on `Stop`, `StopFailure`, `Notification`, and
   `PreToolUse`/`AskUserQuestion`.
-- Each event has **two hook entries**: a PowerShell one (`shell: powershell`) for Windows and a Bash one
-  (`shell: bash`) for macOS/Linux. Each script self-detects the OS and **no-ops on the other platforms**,
-  so exactly one notification fires — even on Windows with Git Bash installed, where both shells exist.
-- **`SessionStart` → `register-app.ps1`** (Windows only) registers a Windows App User Model ID
+- Each event has a **single hook entry**, with no `shell` field, so Claude Code runs it under `bash`
+  on every platform — macOS, Linux, and Windows with Git Bash. On Windows the `.sh` script detects
+  the environment (`MINGW`/`MSYS`/`CYGWIN`) and forwards to its `.ps1` counterpart via `powershell.exe`,
+  so the existing WinRT toast code still runs. This also removes the shell-not-found error that a
+  declared `"shell": "powershell"` entry caused on macOS/Linux.
+- **`SessionStart` → `register-app.sh`** runs on every platform and forwards to `register-app.ps1` on
+  Windows, which registers a Windows App User Model ID
   (`HKCU\Software\Classes\AppUserModelId\ClaudeCode.NotifyMe`) so the Claude logo can appear in the
   notification header. It's per-user, idempotent, and needs no administrator rights.
-- **`UserPromptSubmit` → `capture-prompt.ps1` / `capture-prompt.sh`** saves your prompt for the session
-  so the notification can show a short summary.
+- **`UserPromptSubmit` → `capture-prompt.sh`** runs on every platform and forwards to
+  `capture-prompt.ps1` on Windows, saving your prompt for the session so the notification can show a
+  short summary.
 - **`notify.ps1` (Windows) / `notify.sh` (macOS, Linux)** builds and shows each notification, reading the
   hook's JSON from stdin to get the current working folder. Both share the same `messages.json` for
   localization.
@@ -170,6 +176,7 @@ notify-me/
 │       │   ├── notify.ps1           # builds and shows the toast (Windows)
 │       │   ├── notify.sh            # macOS (terminal-notifier/osascript) + Linux (notify-send)
 │       │   ├── register-app.ps1     # registers the app id (SessionStart, Windows)
+│       │   ├── register-app.sh      # SessionStart bash entry; forwards to register-app.ps1 on Windows
 │       │   ├── capture-prompt.ps1   # saves the prompt (UserPromptSubmit, Windows)
 │       │   ├── capture-prompt.sh    # saves the prompt (UserPromptSubmit, macOS/Linux)
 │       │   └── messages.json        # localized strings (shared by both)
