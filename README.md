@@ -34,6 +34,21 @@ the folder and a short prompt summary:
 > **Messages are localized automatically** to your Windows display language. See
 > **[Language](#language)** for the supported languages and how to override the choice.
 
+### Click a notification to jump back to it (macOS, Terminal.app / iTerm2)
+
+On macOS, clicking a notification switches you straight back to the exact tab (and, in iTerm2, the
+exact split pane) that fired it — keyboard focus lands right on the prompt, ready to type.
+
+This needs [`terminal-notifier`](https://github.com/julienXX/terminal-notifier) installed
+(`brew install terminal-notifier`) — plain `osascript` notifications have no click-action support at
+all, so without it notifications still work exactly as before, just aren't clickable. Terminal.app and
+iTerm2 both expose each tab/pane's `tty` over AppleScript, which is how the exact match is made. Other
+terminals (Warp, Hyper, Alacritty, ...) just get brought to the front on click — no tab/pane targeting,
+since they don't expose a scripting dictionary for it.
+
+VS Code's integrated terminal isn't covered yet — no reliable way to target the right terminal tab was
+in scope for this change; that's planned as a follow-up.
+
 ---
 
 ## Requirements
@@ -43,8 +58,10 @@ the folder and a short prompt summary:
   - **Windows 10 or 11** — notifications enabled (*Settings → System → Notifications*), plus
     **Git Bash** (from [Git for Windows](https://gitforwindows.org/)) installed and on `PATH`,
     since the hooks run through `bash` and hand off to PowerShell for the toast.
-  - **macOS** — works out of the box via `osascript`. For the Claude logo on the notification,
-    install [`terminal-notifier`](https://github.com/julienXX/terminal-notifier) (`brew install terminal-notifier`);
+  - **macOS** — works out of the box via `osascript`. For the Claude logo on the notification, and to
+    make notifications clickable (jump back to the exact tab/pane that fired them — see
+    [below](#click-a-notification-to-jump-back-to-it-macos-terminalapp--iterm2)), install
+    [`terminal-notifier`](https://github.com/julienXX/terminal-notifier) (`brew install terminal-notifier`);
     it's optional and detected automatically.
   - **Linux** — `notify-send` available (package `libnotify-bin` on Debian/Ubuntu, `libnotify` on Fedora/Arch),
     plus a running notification daemon (standard on GNOME/KDE and most desktops).
@@ -91,7 +108,9 @@ It's a **pure plugin** — it does **not** touch your `settings.json`. Everythin
   short summary.
 - **`notify.ps1` (Windows) / `notify.sh` (macOS, Linux)** builds and shows each notification, reading the
   hook's JSON from stdin to get the current working folder. Both share the same `messages.json` for
-  localization.
+  localization. On macOS, `notify.sh` also captures the firing tab's tty and `$TERM_PROGRAM` to a
+  per-session context file, and (when `terminal-notifier` is available) wires the notification's click
+  action to **`focus-source.sh`**, which reads that file and jumps back to the exact tab/pane.
 
 Icons are bundled with the plugin and referenced through `${CLAUDE_PLUGIN_ROOT}`, so nothing is copied
 into your profile.
@@ -179,6 +198,7 @@ notify-me/
 │       │   ├── register-app.sh      # SessionStart bash entry; forwards to register-app.ps1 on Windows
 │       │   ├── capture-prompt.ps1   # saves the prompt (UserPromptSubmit, Windows)
 │       │   ├── capture-prompt.sh    # saves the prompt (UserPromptSubmit, macOS/Linux)
+│       │   ├── focus-source.sh      # click handler (macOS): jumps back to the firing tab/pane
 │       │   └── messages.json        # localized strings (shared by both)
 │       └── icons/                   # logo + status icons
 └── README.md

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # notify.sh - fires a native notification on macOS and Linux for Claude Code.
-#   macOS: terminal-notifier (if installed, shows the logo) -> native osascript fallback.
+#   macOS: terminal-notifier (if installed, shows the logo, and makes the notification clickable to
+#     jump back to the originating tab/window via focus-source.sh) -> native osascript fallback
+#     (no click action support - osascript notifications can't run anything on click).
 #   Linux: notify-send (libnotify).
 # On Windows (Git Bash) it hands off to notify.ps1 instead (see the PLATFORM=windows branch below).
 # The message is resolved by language: NOTIFY_ME_LANG -> system locale -> English,
@@ -169,10 +171,32 @@ if [ "$PLATFORM" = mac ]; then
   BODY="$SUMMARY"; [ -z "$BODY" ] && BODY="$FOLDER"; [ -z "$BODY" ] && BODY=" "
   # TN: the terminal-notifier binary if found (via PATH or Homebrew paths); empty otherwise.
   TN="$(find_bin terminal-notifier /opt/homebrew/bin/terminal-notifier /usr/local/bin/terminal-notifier)"
+
+  # --- click-to-focus context (terminal-notifier only; plain osascript can't run anything on click) ---
+  # TTY_ID: the controlling terminal of this process (not fd 0, which is a pipe carrying the hook
+  # JSON) - `ps -o tty=` reports it regardless of stdin/stdout redirection.
+  GROUP="ClaudeCode.NotifyMe"
+  EXECUTE_ARGS=()
+  if [ -n "$TN" ] && [ -n "$SID" ]; then
+    GROUP="ClaudeCode.NotifyMe.$SID"
+    TTY_ID="$(ps -o tty= -p $$ 2>/dev/null | tr -d ' ')"
+    TTY_PATH=""
+    case "$TTY_ID" in tty[a-z]*) TTY_PATH="/dev/$TTY_ID" ;; esac
+    CTXDIR="${TMPDIR:-/tmp}/claude-toast-prompts"
+    mkdir -p "$CTXDIR" 2>/dev/null && {
+      {
+        printf 'TTY=%s\n' "$TTY_PATH"
+        printf 'TERM_PROGRAM=%s\n' "${TERM_PROGRAM:-}"
+        printf 'CWD=%s\n' "$CWD"
+      } > "$CTXDIR/$SID.context" 2>/dev/null
+      EXECUTE_ARGS=(-execute "/bin/bash \"$SCRIPTS_DIR/focus-source.sh\" \"$SID\"")
+    }
+  fi
+
   if [ -n "$TN" ]; then
     # logo as the app icon (left) + status icon as the content image (right), like on Windows
     "$TN" -title "$MSG" -subtitle "$SUBTITLE" -message "$BODY" \
-      -appIcon "$LOGO" -contentImage "$ICON" -group "ClaudeCode.NotifyMe" >/dev/null 2>&1
+      -appIcon "$LOGO" -contentImage "$ICON" -group "$GROUP" "${EXECUTE_ARGS[@]}" >/dev/null 2>&1
   else
     # esc: escapes backslashes and double quotes so the strings are safe inside the AppleScript literal.
     esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
